@@ -7,7 +7,7 @@ from sklearn.preprocessing import LabelEncoder
 import joblib
 from pathlib import Path
 
-# Keep prophet_residual for fraud (target is is_fraud, not amt, so no leakage)
+# rolling_zscore is safe here: the target is is_fraud (not amt), and amt is known when scoring
 FEATURES = [
     "age", "distance_km", "hour", "day_of_week", "month", "is_weekend",
     "city_pop", "gender", "category", "job", "age_group", "city_size",
@@ -66,9 +66,9 @@ def train(df: pd.DataFrame, params: dict = None) -> tuple:
     return model, encoders, {"f1": f1}
 
 
-def save(model, path: str = "models/lgbm_fraud.pkl"):
+def save(model, encoders, path: str = "models/lgbm_fraud.pkl"):
     Path(path).parent.mkdir(exist_ok=True)
-    joblib.dump(model, path)
+    joblib.dump({"model": model, "encoders": encoders}, path)
 
 
 if __name__ == "__main__":
@@ -78,5 +78,5 @@ if __name__ == "__main__":
     df = load_transactions()
     df = add_features(df)
     model, encoders, metrics = train(df)
-    save(model)
+    save(model, encoders)
     print("Model saved.")
